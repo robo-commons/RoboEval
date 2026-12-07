@@ -1,0 +1,18 @@
+[submodule "thirdparty/mujoco_menagerie"]
+	path = thirdparty/mujoco_menagerie
+	url = https://github.com/helen9975/mujoco_menagerie.git
+[submodule "thirdparty/tsr"]
+	path = thirdparty/tsr
+	url = https://github.com/personalrobotics/tsr.git
+[submodule "thirdparty/cuTAMP"]
+	path = thirdparty/cuTAMP
+	url = https://github.com/helen9975/cuTAMP.git
+[submodule "thirdparty/curobo"]
+	path = thirdparty/curobo
+	url = https://github.com/helen9975/curobo.git
+[submodule "thirdparty/mujoco-mcp"]
+	path = thirdparty/mujoco-mcp
+	url = https://github.com/carteruh/mujoco-mcp.git
+[submodule "thirdparty/openvla"]
+	path = thirdparty/openvla
+	url = https://github.com/openvla/openvla.git

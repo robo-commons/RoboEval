@@ -1,0 +1,47 @@
+# Phase 34 (corrected 2026-06-02) — canonical BLOCKS DOMAIN manifest.
+#
+# This is the developer's COMPLETE input. It defines a DOMAIN — the
+# scene + universal invariants — but NOT any specific task.
+#
+# To create a task in this domain, the end user provides a natural
+# language request at runtime:
+#
+#   $ roboeval-author --domain examples/manifests/blocks_domain.yaml \
+#                     --prompt "Sort cubes by color into bunches"
+#
+# The task_interpreter subagent maps (DomainManifest, NaturalLanguage) →
+# TaskPlan with goal predicates. The system then generates code +
+# snapshots + schema + critique report.
+
+domain: blocks
+description: >
+  Standard blocks workspace: a table, a Panda robot, and a configurable
+  set of colored cubes. Tasks in this domain involve manipulating cubes
+  via the gripper — stacking, sorting, arranging, etc.
+
+# What exists in this scene (Prop classes registered with RoboEval).
+assets:
+  - class: ColoredCube
+    count: 6
+    properties:
+      # Default colors — task_interpreter can request a subset.
+      color: [red, red, red, blue, blue, blue]
+  - class: Table
+    role: support_surface
+
+# Universal invariants — must hold for EVERY task in this domain.
+# These are NOT goal predicates (those come from the user's natural
+# language prompt). These are SAFETY/OPERATIONAL rules.
+constraints:
+  # No cube falls off the workspace.
+  - workspace_bound: { props: all_cubes }
+
+  # No cube drops below the table surface (catches knocked-off cubes).
+  - no_drop: { prop: cubes }
+
+metadata:
+  authored_by: "Phase 34 architectural correction demo"
+  phase: 34
+  notes: >
+    Goals come from end-user natural language at task creation time —
+    NOT from this manifest. See task_interpreter subagent (Wave 34.4).

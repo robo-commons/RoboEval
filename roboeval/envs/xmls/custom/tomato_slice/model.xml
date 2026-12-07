@@ -1,0 +1,21 @@
+<mujoco model="custom-tomato-slice">
+  <compiler angle="radian"/>
+
+  <asset>
+    <mesh name="tomato_slice_vis" file="slice.obj" scale="1.2 1.2 2.0"/>
+    <texture name="tomato_slice_tex" file="slice_tex.png" type="2d"/>
+    <material name="tomato_slice_mat" texture="tomato_slice_tex" rgba="1 1 1 1"/>
+  </asset>
+
+  <worldbody>
+    <body>
+      <geom type="mesh" mesh="tomato_slice_vis" material="tomato_slice_mat"
+        contype="0" conaffinity="0" group="1" mass="0"/>
+      <geom type="cylinder" size="0.0365 0.0048" friction="2.0 0.1 0.01"
+        rgba="0.75 0.15 0.1 1" solref="0.02 1" solimp="0.95 0.95 0.01"
+        mass="0.15" group="3"/>
+      <site name="boundary" pos="0 0 0" size="0.037 0.037 0.005" group="3"
+        type="box" rgba="0 1 0 0.25"/>
+    </body>
+  </worldbody>
+</mujoco>

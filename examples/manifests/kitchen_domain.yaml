@@ -1,0 +1,59 @@
+# Phase 34 (corrected 2026-06-02) — canonical KITCHEN DOMAIN manifest.
+#
+# Captures the user's exact example: a kitchen scene where the gripper
+# must NEVER collide with the stove, AT MOST ONE pot can be on the
+# stove, etc.
+
+domain: kitchen
+description: >
+  Standard kitchen workspace with cooking surfaces. The gripper must
+  treat hot surfaces (stove, oven) as no-go zones — colliding with them
+  ends the episode.
+
+assets:
+  - class: Stove
+    properties: { burners: 4 }
+  - class: Pot
+  - class: Pan
+  - class: Plate
+  - class: Refrigerator
+  - class: Table
+    role: support_surface
+
+# Universal invariants. Enforced every step (continuous monitoring).
+# Failure → episode FAILS (not "task incomplete" — distinct verdict).
+constraints:
+  # User's exact example: gripper must never collide with stove.
+  - no_collision: { actor: gripper, target: stove }
+
+  # User's exact example: max one pot on the stove at a time.
+  - max_count_on: { container: stove, max: 1 }
+
+  # Gripper stays 5cm clear of the stove except when actively grasping it.
+  - gripper_clearance:
+      from_prop: stove
+      min_meters: 0.05
+      when_not_grasping: true
+
+  # Liquid containers stay upright (no spillage).
+  - orientation_held:
+      prop: pot
+      target_quat: [1.0, 0.0, 0.0, 0.0]
+      tolerance: 0.15
+
+  # All props remain within the kitchen workspace.
+  - workspace_bound: { props: all }
+
+  # Nothing drops below the table surface.
+  - no_drop: { prop: pot }
+
+metadata:
+  authored_by: "Phase 34 architectural correction demo"
+  phase: 34
+  notes: >
+    End-user creates tasks via natural language:
+      "make a pot of soup"           — task_interpreter resolves goal
+      "place pan on burner 2"         — task_interpreter resolves goal
+      "pour from pot to plate"        — task_interpreter resolves goal
+    Each task INHERITS the constraint invariants above — the system
+    cannot author a task that violates them.

@@ -1,0 +1,29 @@
+<?xml version="1.0"?>
+<mujoco model="world">
+  <option integrator="implicitfast">
+    <flag multiccd="enable"/>
+  </option>
+  <statistic center="0 0 1" extent="1.8"/>
+  <visual>
+    <headlight diffuse="0.6 0.6 0.6" ambient="0.3 0.3 0.3" specular="0 0 0"/>
+    <rgba haze="0 0 0 1"/>
+    <!-- Increase offscreen framebuffer size for high-res rendering -->
+    <global azimuth="160" elevation="-20" offwidth="1200" offheight="1200"/>
+  </visual>
+  <asset>
+    <texture type="skybox" builtin="gradient" rgb1="0 0 0" rgb2="0 0 0" width="512" height="3072"/>
+    <texture type="2d" name="groundplane" builtin="checker" mark="edge" rgb1="0.2 0.3 0.4" rgb2="0.1 0.2 0.3" markrgb="0.8 0.8 0.8" width="300" height="300"/>
+    <material name="groundplane" texture="groundplane" texuniform="true" texrepeat="5 5" reflectance="0.2"/>
+  </asset>
+  <worldbody>
+    <light pos="0 0 3.5" dir="0 0 -1" directional="true"/>
+    <body name="floor">
+      <geom name="floor" size="0 0 0.05" type="plane" material="groundplane" group="3"/>
+    </body>
+<!-- The "external" snapshot camera is now BASE-LINK-MOUNTED on the robot and aimed
+     via look_at(eye, workspace) in roboeval/robots/configs/panda.py (DROID/sim_eval
+     pattern) — the old fixed world camera here was mis-aimed ("off"). Removed to
+     avoid a duplicate-camera-name collision with the robot-mounted one. -->
+    <!-- <camera name="external" mode="fixed" pos="-0.146 -0.630 1.347" xyaxes="0.610 -0.793 0.000 0.289 0.222 0.931"/> -->
+</worldbody>
+</mujoco>

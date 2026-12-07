@@ -1,0 +1,29 @@
+name: rotateletterblockenv_demo
+
+geometries:
+  cuboid:
+    block0:
+      dims: [0.04, 0.04, 0.04]
+      pose: [0.47586678114433484, -0.04143604771846272, 0.3610343711984859, 0.17332235827474665, 0.6858730906444421, 0.17386619225243616, -0.6850605891770157]
+    floor:
+      dims: [0.5800000000000003, 1.2000000000000002, 0.9300000000000002]
+      pose: [0.59, 0.0, -0.12, 1.0, 0.0, 0.0, 0.0]
+      color: [180, 180, 180]
+
+types:
+  Movable: [block0]
+  Surface: [floor]
+
+goal:
+- "On": [block0, floor]
+- HandEmpty: []
+
+# Orientation constraints configuration
+orientation_constraints:
+  enabled: true
+  default_tolerance: 5.0
+  objects:
+    block0:
+      face: "top"
+      faces: "down"
+      tolerance: 5.0

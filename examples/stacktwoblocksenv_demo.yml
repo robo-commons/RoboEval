@@ -1,0 +1,37 @@
+name: stacktwoblocksenv_demo
+
+geometries:
+  cuboid:
+    block0:
+      dims: [0.04, 0.04, 0.04]
+      pose: [0.4749999969383448, 0.09999999999976336, 0.3729986462927162, 0.41716831074111893, -4.478103898220929e-09, -2.0456754626158743e-09, 0.908829247170997]
+    block1:
+      dims: [0.04, 0.04, 0.04]
+      pose: [0.5249999969376511, -0.10000000000000657, 0.37299882995156675, 0.9087892846057504, -2.054089727634503e-09, -4.473239787935754e-09, 0.4172553608831986]
+    floor:
+      dims: [0.5800000000000003, 1.2000000000000002, 0.9300000000000002]
+      pose: [0.59, 0.0, -0.12, 1.0, 0.0, 0.0, 0.0]
+      color: [180, 180, 180]
+
+types:
+  Movable: [block0, block1]
+  Surface: [floor, block0, block1]
+
+goal:
+- "On": [block0, floor]
+- "On": [block1, block0]
+- HandEmpty: []
+
+# Orientation constraints configuration
+orientation_constraints:
+  enabled: true
+  default_tolerance: 5.0
+  objects:
+    block0:
+      face: "top"
+      faces: "up"
+      tolerance: 5.0
+    block1:
+      face: "front"
+      faces: "down"
+      tolerance: 5.0

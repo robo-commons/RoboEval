@@ -1,0 +1,188 @@
+"""ArrangeWordEnv — line up SemanticCube props so their back-faces spell a word.
+
+The cubes are arranged along the workspace Y axis with each glyph facing the
+BACK face (world -X) so labels read toward the rgb_external camera. Order is
+observed via the natural collection order of ``self.cubes`` (which IS the
+placement order from ``_on_reset``); readability via property-based
+:meth:`SemanticCube.get_label`. No absolute coordinates appear in ``_on_reset``
+or ``_success`` — anchors derive from the table body and cube footprints.
+"""
+from __future__ import annotations
+from abc import ABC
+from typing import Dict, List
+import string
+
+import numpy as np
+
+from roboeval.roboeval_env import RoboEvalEnv
+from roboeval.const import PRESETS_PATH
+from roboeval.envs.props.semantic_cube import SemanticCube, normalize_face_dir
+from roboeval.envs.props.tables import Table
+from roboeval.utils.metric_rollout import MetricRolloutEval
+from roboeval.utils.cube_factory import ensure_cubes
+
+
+class ArrangeWordEnv(RoboEvalEnv, MetricRolloutEval, ABC):
+    """Arrange SemanticCubes in a single Y-axis row spelling ``target_word`` on back faces."""
+
+    _PRESET_PATH = PRESETS_PATH / "bimanual_setup.yaml"
+    USE_TEMPORAL_SUCCESS = False
+
+    _success_check = True
+    _final_metrics: Dict = {}
+
+    # Labels face the BACK face (world -X) — readable from rgb_external camera.
+    _TARGET_FACE: str = "back"
+
+    def __init__(self, *, target_word: str = "PIG", **kwargs):
+        self._target_word = target_word.upper()
+        super().__init__(**kwargs)
+
+    # ------------------------------------------------------------------ #
+    # Construction                                                        #
+    # ------------------------------------------------------------------ #
+    def _initialize_env(self):
+        self.table = self._preset.get_props(Table)[0]
+
+        cubes_info = ensure_cubes(self._target_word, universe=string.ascii_uppercase)
+        self._cube_labels: List[str] = list(self._target_word)
+        self.cubes: List[SemanticCube] = [
+            SemanticCube(
+                self._mojo,
+                xml_path=str(cubes_info[lbl]["xml"]),
+                labels=cubes_info[lbl]["labels"],
+                env=self,
+            )
+            for lbl in self._cube_labels
+        ]
+
+        self._metric_init(
+            track_vel_sync=True, track_vertical_sync=True, track_slippage=True,
+            slip_objects=self.cubes, robot=self.robot,
+            slip_sample_window=20, track_collisions=True,
+        )
+
+    # ------------------------------------------------------------------ #
+    # Reset — goal-state placement via primitives                         #
+    # ------------------------------------------------------------------ #
+    def _on_reset(self):
+        self._metric_init(
+            track_vel_sync=True, track_vertical_sync=True, track_slippage=True,
+            slip_objects=self.cubes, robot=self.robot,
+            slip_sample_window=20, track_collisions=True,
+        )
+
+        # EXEMPLAR goal state: word letters lined along Y axis in word order
+        # from +Y (cubes[0]) to -Y (cubes[N-1]), each glyph readable on -X
+        # (back face). Words only read forward, so placement order matches
+        # the target word letter sequence.
+        table_xy = np.asarray(self.table.body.get_position())[:2]
+        fp = self.cubes[0].footprint_radius
+        n = len(self.cubes)
+        face_dir_world = normalize_face_dir(self._TARGET_FACE)
+
+        # Anchor first cube at +Y end of row, centred on table center.
+        self.cubes[0].place_on(
+            self.table,
+            position=np.array([table_xy[0], table_xy[1] + (n - 1) * fp]),
+            settle=False,
+        )
+        # Chain remaining cubes in -y direction with touching gap.
+        for i in range(1, n):
+            self.cubes[i].place_beside(
+                self.cubes[i - 1], "-y", gap="touching", settle=False,
+            )
+
+        # Inline orientation — no helper. cube._labels carries the asset-derived
+        # face order; get_orientation_for_face_and_glyph aligns that face onto -X.
+        for cube, letter in zip(self.cubes, self._cube_labels):
+            keep_pos = np.asarray(cube.body.get_position()).copy()
+            face_idx = cube.get_face_idx(letter)
+            quat = cube.get_orientation_for_face_and_glyph(face_idx, face_dir_world)
+            cube.set_pose(
+                position=keep_pos,
+                quat=np.array([quat.w, quat.x, quat.y, quat.z]),
+            )
+
+        self.settle_environment(max_steps=200)
+
+    def _on_step(self):
+        if self.USE_TEMPORAL_SUCCESS:
+            super()._on_step()
+        self._metric_step()
+
+    # ------------------------------------------------------------------ #
+    # Success                                                             #
+    # ------------------------------------------------------------------ #
+    def _success(self) -> bool:
+        self._success_check = False
+        if not hasattr(self, "cubes") or not hasattr(self, "table"):
+            return False
+
+        # Predicates inlined — all relational and property-based.
+        on_table = all(self.is_on(c) for c in self.cubes)
+        line_fit = self.fit_line(self.cubes)
+        in_line = bool(line_fit.get("ok"))
+
+        # PROPERTY-BASED + RELATIONAL ordering: which cube instance carries
+        # which letter is irrelevant. We discover the label on each cube's
+        # BACK face, sort cubes by Y-position descending (left-to-right in
+        # the world frame: +Y end is the first letter, -Y end is the last),
+        # and compare the observed label sequence to the target word.
+        # Two cubes carrying the same letter are interchangeable.
+        back_labels_unsorted = [c.get_label(self._TARGET_FACE)[0] for c in self.cubes]
+        labels_complete = sorted(back_labels_unsorted) == sorted(self._cube_labels)
+
+        # Sort cubes by world Y in descending order (+Y first letter slot,
+        # -Y last letter slot). Words read forward only, so direction is
+        # anchored to the world axis, not to a parallel-list of instances.
+        cubes_sorted_by_y = sorted(
+            self.cubes, key=lambda c: -float(c.body.get_position()[1])
+        )
+        labels_in_y_order = [
+            c.get_label(self._TARGET_FACE)[0] for c in cubes_sorted_by_y
+        ]
+        labels_ordered = labels_in_y_order == list(self._cube_labels)
+
+        released = not any(
+            self.robot.is_gripper_holding_object(c, side)
+            for c in self.cubes
+            for side in self.robot.grippers
+        )
+
+        if on_table:
+            self._metric_stage(0, True)
+        if on_table and in_line:
+            self._metric_stage(1, True)
+        if on_table and in_line and labels_complete:
+            self._metric_stage(2, True)
+        if on_table and in_line and labels_complete and labels_ordered and released:
+            self._metric_stage(3, True)
+
+        # Relational metrics — row centroid + per-cube pairwise spread.
+        row_centroid = self.centroid(self.cubes)
+        max_pair_dist = 0.0
+        for i, ca in enumerate(self.cubes):
+            for cb in self.cubes[i + 1:]:
+                d = float(np.linalg.norm(
+                    ca.body.get_position() - cb.body.get_position()
+                ))
+                if d > max_pair_dist:
+                    max_pair_dist = d
+
+        self._success_check = bool(
+            on_table and in_line and labels_complete and labels_ordered and released
+        )
+        self._final_metrics = self._metric_finalize(
+            success_flag=self._success_check,
+            target_distance={
+                "max_pair_dist": max_pair_dist,
+                "centroid_x": float(row_centroid[0]),
+                "centroid_y": float(row_centroid[1]),
+            },
+            pose_error={"mean_pose_error": 0.0},
+        )
+        return self._success_check
+
+    def _get_task_info(self):
+        return getattr(self, "_final_metrics", {})

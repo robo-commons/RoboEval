@@ -1,0 +1,19 @@
+<mujoco model="custom-lettuce-slice">
+  <compiler angle="radian"/>
+
+  <asset>
+    <mesh name="lettuce_slice_vis" file="slice.obj" scale="1.6 1.6 1.5"/>
+  </asset>
+
+  <worldbody>
+    <body>
+      <geom type="mesh" mesh="lettuce_slice_vis" rgba="0.45 0.68 0.25 1"
+        contype="0" conaffinity="0" group="1" mass="0"/>
+      <geom type="cylinder" size="0.0488 0.0036" friction="2.0 0.1 0.01"
+        rgba="0.45 0.68 0.25 1" solref="0.02 1" solimp="0.95 0.95 0.01"
+        mass="0.12" group="3"/>
+      <site name="boundary" pos="0 0 0" size="0.049 0.049 0.004" group="3"
+        type="box" rgba="0 1 0 0.25"/>
+    </body>
+  </worldbody>
+</mujoco>

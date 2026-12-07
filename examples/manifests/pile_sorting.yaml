@@ -1,0 +1,43 @@
+# Phase 34 Wave 34.1 — canonical pile_sorting developer manifest.
+#
+# This is the COMPLETE developer input for authoring a pile_sorting task.
+# Everything else (TaskPlan v2, code, validation, snapshots, lineage) is
+# derived deterministically by ManifestExpander + downstream subagents.
+#
+# Run via:
+#   python -m gensim.cli.author --manifest examples/manifests/pile_sorting.yaml
+#
+# Output: .roboeval/runs/<run_id>/ with the standardized artifact bundle.
+
+domain: pile_sorting
+intent: "Sort six cubes — three red and three blue — into two color-separated bunches on the table."
+
+assets:
+  - class: ColoredCube
+    count: 6
+    properties:
+      color: [red, red, red, blue, blue, blue]
+  - class: Table
+    role: support_surface
+
+constraints:
+  # All cubes resting on the table (anti-pattern-11 idiom: pure collision check).
+  - on_surface: { props: all_cubes, surface: table }
+
+  # Same-color cubes clustered together (centroid_spread spatial class).
+  - groups_compact: { partition_by: color }
+
+  # Different-color bunches separated (centroid_distance spatial class).
+  - groups_separated: { partition_by: color }
+
+  # Robot is no longer holding any cube.
+  - released: { props: all_cubes }
+
+# goal_state_strategy omitted → ManifestExpander auto-defaults to
+# "on_reset_stage" because we have spatial predicates (D-34-1 G1 gate).
+# Result: _on_reset(stage="goal") will place cubes in two sorted bunches;
+# _on_reset(stage="initial") will place them mixed.
+
+metadata:
+  authored_by: "Phase 34 Wave 34.1 demo"
+  phase: 34
